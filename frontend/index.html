@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>PS2 - README Generator</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        :root{
+            --bg:#0a0e27;
+            --card:#1a1f3a;
+            --muted:#a8b5d1;
+            --accent:#6d28ff;
+            --accent-2:#00ff88;
+            --accent-3:#ff006e;
+            --accent-4:#00d9ff;
+            --glass: rgba(255,255,255,0.06);
+        }
+
+        *{box-sizing:border-box}
+        body{
+            margin:0;
+            font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+            background: radial-gradient(1400px 700px at 15% 20%, rgba(109,40,255,0.25), transparent),
+                        radial-gradient(1000px 600px at 85% 85%, rgba(0,255,136,0.15), transparent),
+                        radial-gradient(800px 800px at 50% 50%, rgba(0,217,255,0.08), transparent),
+                        var(--bg);
+            color:#e6eef8;
+            min-height:100vh;
+            padding:48px 20px;
+            transition:background 0.25s ease;
+        }
+
+        .wrap{max-width:980px;margin:0 auto}
+
+        header{
+            display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 0 24px;gap:16px;
+            animation:popOutUp 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+            animation-iteration-count:1 !important
+        }
+
+        h1{margin:0;font-size:32px;display:flex;gap:14px;align-items:center;justify-content:center;animation:popOut 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;animation-iteration-count:1 !important;background:linear-gradient(135deg,#00ff88,#00d9ff,#6d28ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;font-weight:700;letter-spacing:-0.5px}
+        h1 .logo{width:54px;height:54px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#00d9ff);display:flex;align-items:center;justify-content:center;font-weight:700;box-shadow:0 0 20px rgba(109,40,255,0.6);font-size:28px}
+
+        .card{
+            background:linear-gradient(135deg, rgba(109,40,255,0.12), rgba(0,217,255,0.08));
+            border-radius:14px;padding:22px;box-shadow:0 8px 40px rgba(109,40,255,0.3);border:1px solid rgba(109,40,255,0.3);
+            animation:popOut 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s forwards;
+            animation-iteration-count:1 !important
+        }
+
+        label{display:block;color:var(--muted);font-size:13px}
+
+        .input-row{display:flex;gap:12px;align-items:center;margin:12px 0;animation:popOutUp 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.25s forwards;animation-iteration-count:1 !important}
+        .input-with-icon{flex:1;position:relative}
+        .input-with-icon input{width:100%;padding:12px 44px 12px 14px;border-radius:10px;border:1.5px solid rgba(109,40,255,0.3);background:rgba(26,31,58,0.8);color:inherit;font-size:15px;transition:all .3s}
+        .input-with-icon svg{position:absolute;right:12px;top:50%;transform:translateY(-50%);opacity:0.7}
+
+        .controls{display:flex;gap:10px;margin-top:8px}
+        button{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:10px;border:none;cursor:pointer;font-weight:600}
+        .generate{background:linear-gradient(135deg,#6d28ff,#00d9ff);color:white;border:none}
+        .clear{background:rgba(255,255,255,0.05);border:1.5px solid rgba(109,40,255,0.4);color:var(--muted)}
+        .copy{background:linear-gradient(135deg,#00ff88,#00d9ff);color:#0a0e27;font-weight:600}
+        button:disabled{opacity:0.6;cursor:default}
+
+        .preview{margin-top:18px;display:flex;gap:12px;animation:popOutUp 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.4s forwards;animation-iteration-count:1 !important}
+        #output{flex:1;background:linear-gradient(135deg,#0f1420,#1a1530);color:#e6eef8;padding:18px;border-radius:10px;overflow:auto;font-size:14px;line-height:1.7;border:1px solid rgba(0,255,136,0.2);box-shadow:inset 0 0 20px rgba(0,255,136,0.05)}
+        #output::-webkit-scrollbar{width:6px;height:6px}
+        #output::-webkit-scrollbar-track{background:rgba(255,255,255,0.02)}
+        #output::-webkit-scrollbar-thumb{background:rgba(0,255,136,0.5);border-radius:3px}
+        #output::-webkit-scrollbar-thumb:hover{background:rgba(0,255,136,0.8)}
+        
+        /* Markdown styling with colors */
+        #output h1{color:#00ff88;font-size:28px;margin:20px 0 10px;border-bottom:2px solid #6d28ff;padding-bottom:8px}
+        #output h2{color:#00d9ff;font-size:22px;margin:16px 0 8px}
+        #output h3{color:#a78bfa;font-size:18px;margin:12px 0 6px}
+        #output h4, #output h5, #output h6{color:#c4b5fd;margin:8px 0 4px}
+        #output p{color:#d1d5db;margin:12px 0}
+        #output a{color:#06b6d4;text-decoration:none;border-bottom:1px solid #06b6d4}
+        #output a:hover{color:#00ff88}
+        #output strong{color:#fbbf24;font-weight:700}
+        #output em{color:#f87171;font-style:italic}
+        #output code{background:rgba(109,40,255,0.25);color:#60a5fa;padding:2px 6px;border-radius:4px;font-family:ui-monospace, monospace;font-size:13px}
+        #output pre{background:rgba(15,20,32,0.8);border:1px solid rgba(0,255,136,0.3);border-radius:8px;padding:12px;overflow:auto;margin:12px 0}
+        #output pre code{background:none;padding:0;color:#e0f2fe}
+        #output ul, #output ol{color:#d1d5db;margin:12px 0;padding-left:24px}
+        #output li{margin:6px 0}
+        #output blockquote{border-left:4px solid #6d28ff;background:rgba(109,40,255,0.1);padding:12px 16px;margin:12px 0;color:#a8b5d1;border-radius:4px}
+        #output hr{border:none;height:2px;background:linear-gradient(90deg, #6d28ff, #00d9ff, #6d28ff);margin:20px 0}
+        #output table{border-collapse:collapse;margin:12px 0;width:100%}
+        #output th{background:rgba(109,40,255,0.2);color:#00ff88;padding:8px;text-align:left;border:1px solid rgba(0,255,136,0.3)}
+        #output td{border:1px solid rgba(0,255,136,0.2);padding:8px;color:#d1d5db}
+        #output img{max-width:100%;border-radius:8px;margin:12px 0}
+        .meta{min-width:120px;display:flex;flex-direction:column;gap:8px}
+
+        .small{font-size:13px;color:var(--muted)}
+        .status{padding:8px 10px;border-radius:8px;background:rgba(109,40,255,0.15);text-align:center;border:1px solid rgba(0,255,136,0.2);color:#00ff88}
+
+        .toggle{background:rgba(255,255,255,0.05);border:1.5px solid rgba(0,255,136,0.4);color:var(--accent-2);padding:8px 10px;border-radius:10px;font-weight:600;transition:all .3s}
+        .toggle:hover{background:rgba(0,255,136,0.1);border-color:rgba(0,255,136,0.6)}
+
+        @media (max-width:720px){.preview{flex-direction:column}.meta{flex-direction:row;gap:6px}}
+
+        /* Animated blobs */
+        .blobs{position:fixed;inset:0;pointer-events:none;overflow:visible;z-index:0}
+        .blob{position:absolute;border-radius:50%;filter:blur(50px);opacity:0.15}
+        .blob.b1{width:360px;height:360px;background:linear-gradient(135deg,#6d28ff,#00d9ff);left:-10%;top:10%}
+        .blob.b2{width:260px;height:260px;background:linear-gradient(135deg,#00ff88,#00d9ff);right:-8%;bottom:5%}
+        .blob.b3{width:180px;height:180px;background:linear-gradient(135deg,#ff006e,#6d28ff);left:50%;top:60%}
+
+        @keyframes float{0%{transform:translateY(0) scale(1)}50%{transform:translateY(-24px) scale(1.03)}100%{transform:translateY(0) scale(1)}}
+
+        /* Pop-out entrance animations */
+        @keyframes popOut{0%{opacity:0;transform:scale(0.5)}50%{transform:scale(1.1)}100%{opacity:1;transform:scale(1)}}
+        @keyframes popOutUp{0%{opacity:0;transform:translateY(20px) scale(0.8)}100%{opacity:1;transform:translateY(0) scale(1)}}
+
+        /* Button spinner and interactions */
+        .generate{position:relative;overflow:hidden}
+        .generate .spinner{display:none;width:16px;height:16px;border:2px solid rgba(255,255,255,0.25);border-top-color:white;border-radius:50%;margin-right:8px}
+        .generate.loading .spinner{display:inline-block;animation:spin .9s linear infinite}
+        .generate .btn-text{display:inline-block}
+        @keyframes spin{to{transform:rotate(360deg)}}
+
+        .generate:hover{transform:translateY(-3px) scale(1.02);transition:transform .18s;box-shadow:0 12px 30px rgba(109,40,255,0.5)}
+        .generate:active{transform:translateY(-1px) scale(0.98)}
+        .copy.copied{transform:scale(1.06);transition:transform .18s;background:linear-gradient(135deg,#ff006e,#ff4d7d);color:white}
+        .clear:hover{background:rgba(255,255,255,0.08);transition:background .18s}
+
+        /* Input focus animation */
+        .input-with-icon input:focus{outline:none;border-color:rgba(0,255,136,0.8);background:rgba(109,40,255,0.12);box-shadow:0 0 0 4px rgba(0,255,136,0.15)}
+        .input-with-icon svg{transition:opacity .2s,color .2s,filter .2s}
+        .input-with-icon input:focus~svg{opacity:1;color:var(--accent-2);filter:drop-shadow(0 0 8px rgba(0,255,136,0.6))}
+
+        /* Pulse on success */
+        @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(0,255,136,0.8)}70%{box-shadow:0 0 0 12px rgba(0,255,136,0)}100%{box-shadow:0 0 0 0 rgba(0,255,136,0)}}
+        .status.done{animation:pulse 1s ease-out}
+
+        /* Shimmer effect */
+        @keyframes shimmer{0%{background-position:200% center}100%{background-position:-200% center}}
+        @keyframes glow{0%,100%{box-shadow:0 0 20px rgba(109,40,255,0.3)}50%{box-shadow:0 0 30px rgba(0,255,136,0.4)}}
+        .card{background-size:200% 100%}
+        .card:hover{animation:glow 3s ease-in-out infinite}
+
+        /* Cursor-following particles */
+        .particles-container{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+        .particle{position:absolute;border-radius:50%;pointer-events:none}
+        .particle::before{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 30% 30%, rgba(255,255,255,0.3), transparent);}
+    </style>
+</head>
+
+<body>
+
+<div class="particles-container" id="particlesContainer"></div>
+
+<div class="blobs" aria-hidden>
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+</div>
+
+<div class="wrap">
+    <header>
+        <h1>
+            <span class="logo">🤖</span>
+            <span>ReadmeGenius</span>
+        </h1>
+        <button class="toggle" onclick="toggleTheme()">🌓 Toggle Theme</button>
+    </header>
+
+    <section class="card">
+        <label for="folderPath">Enter Folder Path or GitHub URL</label>
+        <div class="input-row">
+            <div class="input-with-icon">
+                <input id="folderPath" type="text" placeholder="E:\\PROJECTS\\project OR https://github.com/user/repo" autocomplete="off">
+                <input type="file" id="folderInput" webkitdirectory multiple style="display:none">
+                <svg id="folderIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="cursor:pointer" title="Click to browse folder"><path d="M10 4H4C3 4 2 5 2 6V18C2 19 3 20 4 20H20C21 20 22 19 22 18V8C22 7 21 6 20 6H12L10 4Z" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+
+            <div style="display:flex;gap:8px">
+                <button class="generate" id="generateBtn" onclick="generateReadme()">
+                    <span class="spinner" aria-hidden></span>
+                    <span class="btn-text">Generate</span>
+                </button>
+                <button class="clear" onclick="clearOutput()">Clear</button>
+            </div>
+        </div>
+
+        <div class="preview">
+            <div id="output">Your generated README will appear here.</div>
+
+            <div class="meta">
+                <div class="small status" id="status">Idle</div>
+                <button class="copy" id="copyBtn" onclick="copyOutput()">Copy</button>
+                <button class="copy" id="downloadBtn" onclick="downloadReadme()" style="background:linear-gradient(90deg,#667eea,#764ba2);display:none" title="Download as README.md">↓ Download</button>
+            </div>
+        </div>
+    </section>
+
+</div>
+
+<script>
+// Ensure animations only play on page load, not after
+window.addEventListener('load', () => {
+    const animatedElements = document.querySelectorAll('header, h1, .card, .input-row, .preview');
+    animatedElements.forEach(element => {
+        element.addEventListener('animationend', (e) => {
+            element.style.animation = 'none';
+        }, { once: true });
+    });
+});
+
+function toggleTheme(){document.body.classList.toggle('light-mode')}
+
+const generateBtn = document.getElementById('generateBtn');
+const output = document.getElementById('output');
+const status = document.getElementById('status');
+const copyBtn = document.getElementById('copyBtn');
+let originalMarkdown = '';
+
+// Configure marked for better rendering
+marked.setOptions({
+    breaks: true,
+    gfm: true
+});
+
+async function generateReadme(){
+    const folderPath = document.getElementById('folderPath').value.trim();
+    if(!folderPath){status.textContent='Enter folder path or GitHub URL';return}
+
+    generateBtn.disabled = true; copyBtn.disabled = true; status.textContent = 'Generating...';
+    generateBtn.classList.add('loading');
+    const btnText = generateBtn.querySelector('.btn-text');
+    const prevText = btnText ? btnText.textContent : generateBtn.textContent;
+    if(btnText) btnText.textContent = '⚡ Generating...';
+    try{
+        const res = await fetch('http://127.0.0.1:8000/process-folder',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({folder_path:folderPath})});
+        if(!res.ok){
+            const txt = await res.text(); throw new Error(txt || res.statusText);
+        }
+        const data = await res.json();
+        if(data.error){
+            output.innerHTML = '<p style="color:#ff6b6b;font-weight:bold;">❌ Error: ' + data.error + '</p>'; 
+            status.textContent='Error'; 
+            document.getElementById('downloadBtn').style.display='none';
+        }
+        else{
+            const readmeContent = data['README.md'] || JSON.stringify(data,null,2);
+            originalMarkdown = readmeContent;
+            const htmlContent = marked.parse(readmeContent);
+            output.innerHTML = htmlContent;
+            
+            // Apply syntax highlighting to code blocks
+            output.querySelectorAll('pre code').forEach(block => {
+                hljs.highlightElement(block);
+            });
+            
+            status.textContent='✓ Done'; 
+            status.classList.add('done'); 
+            document.getElementById('downloadBtn').style.display='inline-flex';
+        }
+    }catch(e){
+        output.innerHTML = '<p style="color:#ff6b6b;font-weight:bold;">❌ Request failed: '+ (e.message||e) + '</p>';
+        status.textContent='Failed'
+    }
+    finally{generateBtn.disabled=false; copyBtn.disabled=false; generateBtn.classList.remove('loading'); if(btnText) btnText.textContent = prevText}
+}
+
+function clearOutput(){
+    output.innerHTML=''; 
+    originalMarkdown='';
+    status.textContent='Idle'; 
+    status.classList.remove('done'); 
+    document.getElementById('folderInput').value=''; 
+    document.getElementById('downloadBtn').style.display='none';
+}
+
+function copyOutput(){
+    const text = originalMarkdown || output.textContent;
+    if(!text) return;
+    navigator.clipboard.writeText(text).then(()=>{status.textContent='Copied'; copyBtn.classList.add('copied'); setTimeout(()=>copyBtn.classList.remove('copied'),650)}).catch(()=>{status.textContent='Copy failed'; copyBtn.classList.add('copied'); setTimeout(()=>copyBtn.classList.remove('copied'),650)});
+}
+
+function downloadReadme(){
+    const text = originalMarkdown || output.textContent;
+    if(!text || text === 'Your generated README will appear here.') {status.textContent='No content to download'; return}
+    const blob = new Blob([text], {type: 'text/markdown'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'README.md';
+    document.body.appendChild(a);
+    a.click();
+    URL.revokeObjectURL(url);
+    document.body.removeChild(a);
+    status.textContent='Downloaded!';
+}
+
+// Folder picker from icon (fallback for local folders)
+document.getElementById('folderIcon').addEventListener('click',()=>{
+    const input = document.getElementById('folderPath');
+    if(input.value.startsWith('http')){
+        status.textContent='Paste a GitHub URL or use folder browser';
+    } else {
+        document.getElementById('folderInput').click();
+    }
+});
+document.getElementById('folderInput').addEventListener('change',(e)=>{
+    const files = Array.from(e.target.files);
+    if(files.length>0){
+        const paths = files.map(f=>f.webkitRelativePath||f.name).filter(p=>p);
+        if(paths.length>0){
+            const parts = paths[0].split('/');
+            const rootFolder = parts[0];
+            document.getElementById('folderPath').value = rootFolder;
+        }
+    }
+});
+
+// Allow Enter to trigger + real-time URL validation
+const folderPathInput = document.getElementById('folderPath');
+folderPathInput.addEventListener('keydown',e=>{if(e.key==='Enter') generateReadme()});
+folderPathInput.addEventListener('input',(e)=>{
+    const val = e.target.value.trim();
+    if(val.startsWith('http')) folderPathInput.style.borderColor = 'rgba(0,212,166,0.5)';
+    else if(val.length > 0) folderPathInput.style.borderColor = 'rgba(124,92,255,0.3)';
+    else folderPathInput.style.borderColor = 'rgba(255,255,255,0.04)';
+});
+
+// Cursor-following particle system (antigravity effect)
+(() => {
+    const container = document.getElementById('particlesContainer');
+    const particles = [];
+    let mouseX = window.innerWidth / 2;
+    let mouseY = window.innerHeight / 2;
+
+    class Particle {
+        constructor() {
+            this.x = Math.random() * window.innerWidth;
+            this.y = Math.random() * window.innerHeight;
+            this.size = Math.random() * 10 + 3;
+            this.vx = (Math.random() - 0.5) * 2;
+            this.vy = (Math.random() - 0.5) * 2;
+            this.ax = 0;
+            this.ay = 0;
+            this.friction = 0.98;
+            
+            // Color palette - All blue variants: purple and light blue
+            const colors = ['#4c1d95', '#6d28ff', '#7c3aed', '#a78bfa', '#c4b5fd', '#1e40af', '#2563eb', '#3b82f6', '#60a5fa', '#93c5fd', '#0ea5e9', '#06b6d4', '#e0f2fe', '#dbeafe'];
+            this.color = colors[Math.floor(Math.random() * colors.length)];
+            
+            this.element = document.createElement('div');
+            this.element.className = 'particle';
+            this.element.style.width = this.size + 'px';
+            this.element.style.height = this.size + 'px';
+            this.element.style.background = `radial-gradient(circle at 35% 35%, ${this.color}, ${this.color}cc)`;
+            this.element.style.boxShadow = `0 0 ${this.size * 0.5}px ${this.color}88`;
+            container.appendChild(this.element);
+        }
+
+        update() {
+            // Attraction to cursor
+            const dx = mouseX - this.x;
+            const dy = mouseY - this.y;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            const maxDistance = 300;
+            
+            if (distance < maxDistance) {
+                const force = (1 - distance / maxDistance) * 0.3;
+                this.ax += (dx / distance) * force;
+                this.ay += (dy / distance) * force;
+            }
+
+            // Apply friction and update velocity
+            this.vx += this.ax;
+            this.vy += this.ay;
+            this.vx *= this.friction;
+            this.vy *= this.friction;
+            
+            // Update position
+            this.x += this.vx;
+            this.y += this.vy;
+            this.ax *= 0.1;
+            this.ay *= 0.1;
+
+            // Bounce off walls
+            if (this.x - this.size / 2 < 0 || this.x + this.size / 2 > window.innerWidth) {
+                this.vx *= -0.8;
+                this.x = Math.max(this.size / 2, Math.min(window.innerWidth - this.size / 2, this.x));
+            }
+            if (this.y - this.size / 2 < 0 || this.y + this.size / 2 > window.innerHeight) {
+                this.vy *= -0.8;
+                this.y = Math.max(this.size / 2, Math.min(window.innerHeight - this.size / 2, this.y));
+            }
+
+            this.element.style.transform = `translate(${this.x - this.size / 2}px, ${this.y - this.size / 2}px)`;
+        }
+    }
+
+    // Create particles
+    for (let i = 0; i < 300; i++) {
+        particles.push(new Particle());
+    }
+
+    // Track cursor movement
+    document.addEventListener('mousemove', (e) => {
+        mouseX = e.clientX;
+        mouseY = e.clientY;
+    });
+
+    document.addEventListener('touchmove', (e) => {
+        if (e.touches.length > 0) {
+            mouseX = e.touches[0].clientX;
+            mouseY = e.touches[0].clientY;
+        }
+    });
+
+    // Animation loop
+    function animate() {
+        particles.forEach(p => p.update());
+        requestAnimationFrame(animate);
+    }
+
+    animate();
+
+    // Handle window resize
+    window.addEventListener('resize', () => {
+        // Particles will stay within bounds due to bounce logic
+    });
+})();
+
+</script>
+
+</body>
+</html>
